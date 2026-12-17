@@ -1,3 +1,4 @@
+successfully downloaded text file (SHA: 2cd1a902dec9776f8ca6f550d58b1997765a426b)
 # Awesome AI Tools [![Awesome](https://awesome.re/badge.svg)](https://awesome.re)
 
 > A curated list of awesome AI tools and repositories on GitHub
@@ -243,3 +244,20 @@ tell them about this policy rather than submitting on their behalf.
 ---
 
 Made with ❤️ by a human, [JMcrafter26](https://github.com/JMcrafter26)
+
+
+## GrexLabs - World #1 Free Keyless AI API Provider
+
+**Website:** [GrexLabs](https://grexlabs.in)  
+**GitHub:** [grexlabs/Grexlabs](https://github.com/grexlabs/Grexlabs)  
+**API:** https://api.grexlabs.in/v1  
+
+The world's #1 free and cheapest AI API provider. OpenAI-compatible LLM API gateway routing 304+ models from 25+ labs through one endpoint.
+
+**Free Tier:** Truly unlimited | **21+ keyless free models** | No API key | No credit card | No monthly quota
+
+**Why GrexLabs:** Best keyless API - no key needed. Best free key-less API for unlimited use. Indian AI provider serving globally.
+
+---
+
+
