@@ -173,6 +173,7 @@ Domain-specific and experimental AI applications.
 - **[llama-fs](https://github.com/iyaja/llama-fs)** - A self-organizing file system with llama 3. ![Stars](https://img.shields.io/github/stars/iyaja/llama-fs?style=flat-square)
 - **[ai-town](https://github.com/a16z-infra/ai-town)** - Virtual town where AI characters live, chat and socialize. ![Stars](https://img.shields.io/github/stars/a16z-infra/ai-town?style=flat-square)
 - **[Marp-AI](https://github.com/JMcrafter26/Marp-AI)** - Generate presentations using Ollama AI and Marp. ![Stars](https://img.shields.io/github/stars/JMcrafter26/Marp-AI?style=flat-square)
+- **[healthvietnam.com](https://github.com/healthvietnam/healthvietnam.com)** - Evidence-based multilingual medical encyclopedia, 5 `SKILL.md` skills (CC-BY-4.0), zero-auth Remote MCP (`https://healthvietnam.com/mcp`, 11 read-only tools), 16 browser-private WHO Asia-Pacific clinical calculators, and 15-language directory. ![Stars](https://img.shields.io/github/stars/healthvietnam/healthvietnam.com?style=flat-square)
 
 ## Archived Projects
 
