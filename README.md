@@ -45,6 +45,7 @@ Run and deploy large language models locally or in the cloud.
 Autonomous agents that can perform tasks, research, and make decisions.
 
 - **[AutoGPT](https://github.com/Significant-Gravitas/AutoGPT)** - Autonomous AI for everyone. Chain together LLM calls to autonomously achieve goals. ![Stars](https://img.shields.io/github/stars/Significant-Gravitas/AutoGPT?style=flat-square)
+- **[CRMforAgents.ai](https://crmforagents.ai/)** - AI-native CRM built for AI agents with per-agent keys, approval controls, audit history, MCP server, and REST API.
 - **[openclaw](https://github.com/openclaw/openclaw)** - Your own personal AI assistant. Any OS. Any Platform. 🦞 ![Stars](https://img.shields.io/github/stars/openclaw/openclaw?style=flat-square)
 - **[AgentGPT](https://github.com/reworkd/AgentGPT)** - Assemble, configure, and deploy autonomous AI Agents in your browser. ![Stars](https://img.shields.io/github/stars/reworkd/AgentGPT?style=flat-square)
 - **[goose](https://github.com/block/goose)** - Open source AI agent that goes beyond code suggestions - install, execute, edit, and test. ![Stars](https://img.shields.io/github/stars/block/goose?style=flat-square)
