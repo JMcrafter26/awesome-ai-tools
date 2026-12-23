@@ -1,0 +1,133 @@
+name: Validate Tool PR
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  validate-pr:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check added entries and GitHub repos
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          REPO_FULL_NAME: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+
+          DIFF_URL="https://api.github.com/repos/${REPO_FULL_NAME}/pulls/${PR_NUMBER}.diff"
+          DIFF=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github.v3.diff" "$DIFF_URL")
+
+          # Extract added lines (excluding +++ headers)
+          ADDED_LINES=$(echo "$DIFF" | grep -E '^\+[^+]' | sed 's/^+//' || true)
+
+          if [ -z "$ADDED_LINES" ]; then
+            echo "No added lines found in diff."
+            exit 0
+          fi
+
+          # Detect new headings/categories (warn, don't auto-block unless desired)
+          NEW_HEADINGS=$(echo "$ADDED_LINES" | grep -E '^#{1,6}\s+' || true)
+
+          # Parse Markdown entries: - **[Name](URL)** - Description
+          ENTRIES=$(echo "$ADDED_LINES" | grep -E '^\s*-\s+\*\*\[.*\]\(.*\)\*\*' || true)
+
+          FAILURES=()
+          WARNINGS=()
+
+          if [ -n "$NEW_HEADINGS" ]; then
+            WARNINGS+=("New heading(s) detected — confirm an issue was opened first for new categories.")
+          fi
+
+          if [ -z "$ENTRIES" ]; then
+            WARNINGS+=("No standard '- **[Name](URL)** - Description' entries detected in added lines.")
+          fi
+
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+
+            URL=$(echo "$line" | sed -nE 's/.*\]\(([^)]+)\).*/\1/p')
+            DESC=$(echo "$line" | sed -nE 's/.*\*\*[^-]*-\s*(.*)$/\1/p')
+
+            if [ -z "$URL" ]; then
+              FAILURES+=("Could not parse URL from line: \`$line\`")
+              continue
+            fi
+
+            # 1. Must be a GitHub repository URL
+            if ! [[ "$URL" =~ ^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/?$ ]]; then
+              FAILURES+=("Non-GitHub or invalid repo URL: \`$URL\` (must be \`https://github.com/<owner>/<repo>\`).")
+              continue
+            fi
+
+            OWNER="${BASH_REMATCH[1]}"
+            REPO="${BASH_REMATCH[2]}"
+            REPO="${REPO%.git}"
+
+            # 2. Verify repo exists via GitHub API
+            API_RES=$(curl -s -o /tmp/repo.json -w "%{http_code}" \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${OWNER}/${REPO}")
+
+            if [ "$API_RES" -ne 200 ]; then
+              FAILURES+=("GitHub repo \`${OWNER}/${REPO}\` returned HTTP ${API_RES} (missing, private, or pseudo repo).")
+              continue
+            fi
+
+            STARS=$(jq -r '.stargazers_count // 0' /tmp/repo.json)
+            ARCHIVED=$(jq -r '.archived // false' /tmp/repo.json)
+            SIZE=$(jq -r '.size // 0' /tmp/repo.json)
+
+            if [ "$SIZE" -eq 0 ]; then
+              FAILURES+=("Repo \`${OWNER}/${REPO}\` appears empty (size 0).")
+            fi
+            if [ "$ARCHIVED" = "true" ]; then
+              WARNINGS+=("Repo \`${OWNER}/${REPO}\` is archived.")
+            fi
+
+            # 3. Self-promotion check (< 50 stars by PR author)
+            if [ "${OWNER,,}" = "${PR_AUTHOR,,}" ] && [ "$STARS" -lt 50 ]; then
+              FAILURES+=("Self-promotion rule: \`${OWNER}/${REPO}\` has ${STARS} stars (< 50) and matches PR author @${PR_AUTHOR}.")
+            fi
+
+            # 4. Concise description check (adjust limits to taste)
+            WORD_COUNT=$(echo "$DESC" | wc -w | tr -d ' ')
+            if [ "$WORD_COUNT" -gt 30 ]; then
+              WARNINGS+=("Description for \`${OWNER}/${REPO}\` is ${WORD_COUNT} words — consider making it more concise.")
+            fi
+          done <<< "$ENTRIES"
+
+          # Build report
+          BODY="### Automated PR Requirement Check"
+          if [ ${#FAILURES[@]} -gt 0 ]; then
+            BODY+=$'\n\n**Failed checks:**\n'
+            for f in "${FAILURES[@]}"; do BODY+="- ❌ ${f}"$'\n'; done
+          fi
+          if [ ${#WARNINGS[@]} -gt 0 ]; then
+            BODY+=$'\n\n**Warnings (manual review):**\n'
+            for w in "${WARNINGS[@]}"; do BODY+="- ⚠️ ${w}"$'\n'; done
+          fi
+          if [ ${#FAILURES[@]} -eq 0 ] && [ ${#WARNINGS[@]} -eq 0 ]; then
+            BODY+=$'\n\n- ✅ All automated checks passed.'
+          fi
+
+          # Update or create a single bot comment to avoid spam on synchronize
+          EXISTING_ID=$(gh api "repos/${REPO_FULL_NAME}/issues/${PR_NUMBER}/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("### Automated PR Requirement Check"))) | .id' | head -n1 || true)
+
+          if [ -n "$EXISTING_ID" ]; then
+            gh api --method PATCH "repos/${REPO_FULL_NAME}/issues/${PR_NUMBER}/comments/${EXISTING_ID}" -f body="$BODY" >/dev/null
+          else
+            gh pr comment "$PR_NUMBER" --body "$BODY" >/dev/null
+          fi
+
+          if [ ${#FAILURES[@]} -gt 0 ]; then
+            exit 1
+          fi
