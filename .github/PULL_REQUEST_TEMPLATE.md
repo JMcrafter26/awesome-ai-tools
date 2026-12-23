@@ -15,46 +15,45 @@ Major changes or new categories: please open an issue first.
 - [ ] Fix a description, link, or typo
 - [ ] Other (explain below)
 
-**Tool name and link:**
-<!-- e.g. https://github.com/owner/repo -->
-
-**Category:**
-<!-- One of: Large Language Models, AI Agents & Autonomous Systems, AI Assistants & Chatbots,
+**Tool name and link:** <!-- e.g. https://github.com/owner/repo -->
+**Category:** <!-- One of: Large Language Models, AI Agents & Autonomous Systems, AI Assistants & Chatbots,
 RAG & Document AI, AI Workflow Platforms, Voice & Speech, Face & Video Manipulation,
 Video Generation, Image Generation, Image Enhancement, Music & Audio, Code Assistants,
 Computer Vision, AI Infrastructure, Learning Resources, Observability & Evaluation,
-Specialized AI Tools -->
+Specialized AI Tools, Archived Projects -->
 
 **Your entry line:**
+
 ```markdown
 - **[name](https://github.com/owner/repo)** - Short, accurate description.
 ```
 
 ## Why does this tool belong here?
 
-<!-- 2-3 sentences in your own words: what does it do, and what makes it stand out from
-similar entries already in the list? -->
+<!-- 2-3 sentences in your own words: what does it do, and what makes it stand out from similar entries already in the list? -->
 
-## Requirements checklist
+## Self-reflection & requirements checklist
 
-- [ ] The tool is **free to use** (if it has paid tiers or a restrictive license, I noted that in the description)
-- [ ] It has a **valid GitHub repo with the actual source code** (not a pseudo repo that only holds a README, releases, or links)
-- [ ] It is **not a duplicate** of an existing entry
-- [ ] I added it to the **most fitting category**
-- [ ] The description is **concise and accurate**, and follows the format of the surrounding entries
-- [ ] If this is **my own project**, it has **50+ stars** (below that it counts as advertising)
-- [ ] If this is an archived or unmaintained project (no updates in 2+ years), it belongs under **Archived Projects** and includes the "Last updated" date
+Check every box that applies before submitting:
 
-**Repo stars (if own project):**
-**License:**
-**Last commit date:**
+- [ ] **Free to use:** Free to use (or paid tiers / restrictive license are explicitly noted in the entry)
+- [ ] **Real GitHub repo with source code:** Valid GitHub repo with actual source code (not a pseudo repo holding only a README, releases, or links)
+- [ ] **Not a duplicate:** Not already in the list
+- [ ] **Right category:** Placed in the best-fitting existing category (or an issue was opened first for a new category)
+- [ ] **Concise & accurate entry:** Matches surrounding formatting and describes the tool accurately
+- [ ] **Not self-promo spam:** If this is my own repo, it has 50+ stars
+- [ ] **Archive rule:** If unmaintained (no updates in 2+ years), it belongs under **Archived Projects** with the last updated date
+- [ ] **No autonomous agent:** Not opened by an autonomous agent or written wholesale by AI
+
+**Repo stars (if own project):** <!-- e.g. 120 or N/A -->
+**License:** <!-- e.g. MIT, Apache-2.0, Proprietary -->
+**Last commit date:** <!-- e.g. 2026-11-15 -->
 
 ## AI use disclosure
 
-- [ ] I wrote this description and opened this PR myself
-- [ ] I used an AI assistant for research or wording (describe briefly): <!-- optional -->
-- [ ] I did not use AI for this PR
-- [ ] I did not tell the truth
+- [ ] I wrote this description and opened this PR myself (no AI used)
+- [ ] I used AI for research or wording only, picked the category myself, and opened the PR manually
+- [ ] I did not tell the truth (honesty check — keep unchecked)
 
 ## Anything else?
 
