@@ -3,8 +3,6 @@ name: Validate Tool PR
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-  pull_request_target:
-    types: [labeled]
   workflow_dispatch:
     inputs:
       pr_number:
@@ -14,14 +12,10 @@ on:
 
 permissions:
   contents: read
-  issues: write
   pull-requests: write
 
 jobs:
   validate-pr:
-    if: >-
-      github.event_name != 'pull_request_target' ||
-      github.event.label.name == 'revalidate'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -31,7 +25,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
-          LABEL_NAME: ${{ github.event.label.name }}
           INPUT_PR_NUMBER: ${{ inputs.pr_number }}
           EVENT_PR_NUMBER: ${{ github.event.pull_request.number }}
           EVENT_PR_AUTHOR: ${{ github.event.pull_request.user.login }}
@@ -39,6 +32,8 @@ jobs:
           REPO_FULL_NAME: ${{ github.repository }}
         run: |
           set -euo pipefail
+
+          trap 'echo "ERROR at line ${LINENO}: command exited with status $?" >&2' ERR
 
           FAILURES=()
           WARNINGS=()
@@ -53,6 +48,8 @@ jobs:
             PR_AUTHOR="${EVENT_PR_AUTHOR:-}"
             PR_BODY="${EVENT_PR_BODY:-}"
           fi
+
+          echo "Validating PR #${PR_NUMBER} by @${PR_AUTHOR:-unknown} (event=${EVENT_NAME})"
 
           # --- 1. PR Template & Checklist Validation ---
           BODY_TEXT="${PR_BODY:-}"
@@ -193,10 +190,8 @@ jobs:
             gh pr comment "$PR_NUMBER" -R "$REPO_FULL_NAME" --body "$COMMENT_BODY" >/dev/null
           fi
 
-          if [ "$EVENT_NAME" = "pull_request_target" ] && [ "$LABEL_NAME" = "revalidate" ]; then
-            gh pr edit "$PR_NUMBER" -R "$REPO_FULL_NAME" --remove-label "revalidate" >/dev/null || true
-          fi
-
+          echo "Failures: ${#FAILURES[@]}, Warnings: ${#WARNINGS[@]}"
           if (( ${#FAILURES[@]} > 0 )); then
+            printf 'FAIL: %s\n' "${FAILURES[@]}"
             exit 1
           fi
