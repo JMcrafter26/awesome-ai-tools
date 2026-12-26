@@ -181,13 +181,19 @@ jobs:
             COMMENT_BODY+=$'\n\n- ✅ All automated checks passed.'
           fi
 
-          EXISTING_ID=$(gh api "repos/${REPO_FULL_NAME}/issues/${PR_NUMBER}/comments" \
-            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("### Automated PR Requirement Check"))) | .id' | head -n1 || true)
+          COMMENTS_JSON=$(gh api --paginate "repos/${REPO_FULL_NAME}/issues/${PR_NUMBER}/comments" 2>/dev/null || echo "[]")
+          EXISTING_ID=$(jq -r '[.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("### Automated PR Requirement Check"))) | .id] | first // empty' <<< "$COMMENTS_JSON")
 
           if [ -n "$EXISTING_ID" ]; then
-            gh api --method PATCH "repos/${REPO_FULL_NAME}/issues/${PR_NUMBER}/comments/${EXISTING_ID}" -f body="$COMMENT_BODY" >/dev/null
+            if ! gh api --method PATCH "repos/${REPO_FULL_NAME}/issues/${PR_NUMBER}/comments/${EXISTING_ID}" -f body="$COMMENT_BODY" >/dev/null; then
+              echo "WARNING: could not update existing PR comment ${EXISTING_ID}." >&2
+              printf '%s\n' "$COMMENT_BODY"
+            fi
           else
-            gh pr comment "$PR_NUMBER" -R "$REPO_FULL_NAME" --body "$COMMENT_BODY" >/dev/null
+            if ! gh pr comment "$PR_NUMBER" -R "$REPO_FULL_NAME" --body "$COMMENT_BODY" >/dev/null; then
+              echo "WARNING: could not post PR comment (check if PR/issue comments are enabled or token has access)." >&2
+              printf '%s\n' "$COMMENT_BODY"
+            fi
           fi
 
           echo "Failures: ${#FAILURES[@]}, Warnings: ${#WARNINGS[@]}"
