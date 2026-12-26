@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
   pull-requests: write
 
 jobs:
@@ -39,6 +40,9 @@ jobs:
         run: |
           set -euo pipefail
 
+          FAILURES=()
+          WARNINGS=()
+
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             PR_NUMBER="${INPUT_PR_NUMBER}"
             PR_META_JSON=$(gh pr view "$PR_NUMBER" -R "$REPO_FULL_NAME" --json author,body)
@@ -51,16 +55,148 @@ jobs:
           fi
 
           # --- 1. PR Template & Checklist Validation ---
-          # ... keep your existing validation & diff logic here ...
+          BODY_TEXT="${PR_BODY:-}"
+
+          MISSING_SECTIONS=()
+          for heading in \
+            "## What are you adding or changing?" \
+            "## Why does this tool belong here?" \
+            "## Self-reflection & requirements checklist" \
+            "## AI use disclosure"
+          do
+            if ! grep -qF "$heading" <<< "$BODY_TEXT"; then
+              MISSING_SECTIONS+=("$heading")
+            fi
+          done
+
+          if [ ${#MISSING_SECTIONS[@]} -gt 0 ]; then
+            LIST=$(printf '%s, ' "${MISSING_SECTIONS[@]}")
+            FAILURES+=("PR body is missing template section(s): ${LIST%, }. Use \`.github/PULL_REQUEST_TEMPLATE.md\`.")
+          fi
+
+          REQ_BLOCK=$(awk '/^## Self-reflection & requirements checklist/{flag=1; next} /^## /{flag=0} flag' <<< "$BODY_TEXT")
+          if [ -n "$REQ_BLOCK" ]; then
+            UNCHECKED_REQ=$(echo "$REQ_BLOCK" | grep -E '^\s*-\s*\[\s*\]' || true)
+            if [ -n "$UNCHECKED_REQ" ]; then
+              FAILURES+=("Unchecked items in \`Self-reflection & requirements checklist\` — confirm each requirement applies or explain why.")
+            fi
+          fi
+
+          if echo "$BODY_TEXT" | grep -qiE '^\s*-\s*\[[xX]\]\s*I did not tell the truth'; then
+            FAILURES+=("AI disclosure honesty-check box was checked.")
+          fi
+
+          AI_BLOCK=$(awk '/^## AI use disclosure/{flag=1; next} /^## /{flag=0} flag' <<< "$BODY_TEXT")
+          if [ -n "$AI_BLOCK" ] && ! echo "$AI_BLOCK" | grep -qE '^\s*-\s*\[[xX]\]'; then
+            FAILURES+=("Select an option under \`AI use disclosure\`.")
+          fi
+
+          if echo "$BODY_TEXT" | grep -qiE '^\s*-\s*\[[xX]\]\s*New tool'; then
+            for field in "License:" "Last commit date:"; do
+              if ! echo "$BODY_TEXT" | grep -qE "\*\*${field}\*\*[^[:cntrl:]]*[^[:space:]<!--]"; then
+                WARNINGS+=("New tool PR is missing a filled-in \`${field}\` value.")
+              fi
+            done
+          fi
+
+          # --- 2. Diff & Repository Validation ---
+          DIFF_URL="https://api.github.com/repos/${REPO_FULL_NAME}/pulls/${PR_NUMBER}.diff"
+          DIFF=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github.v3.diff" "$DIFF_URL")
+
+          ADDED_LINES=$(echo "$DIFF" | grep -E '^\+[^+]' | sed 's/^+//' || true)
+
+          if [ -n "$ADDED_LINES" ]; then
+            NEW_HEADINGS=$(echo "$ADDED_LINES" | grep -E '^#{1,6}\s+' || true)
+            if [ -n "$NEW_HEADINGS" ]; then
+              WARNINGS+=("New heading(s) detected — confirm an issue was opened first for new categories.")
+            fi
+
+            ENTRIES=$(echo "$ADDED_LINES" | grep -E '^\s*-\s+\*\*\[.*\]\(.*\)\*\*' || true)
+            if [ -z "$ENTRIES" ]; then
+              WARNINGS+=("No standard \`- **[Name](URL)** - Description\` entries detected in added lines.")
+            fi
+
+            while IFS= read -r line; do
+              [ -z "$line" ] && continue
+
+              URL=$(echo "$line" | sed -nE 's/.*\]\(([^)]+)\).*/\1/p')
+              DESC=$(echo "$line" | sed -nE 's/.*\*\*[^-]*-\s*(.*)$/\1/p')
+
+              if [ -z "$URL" ]; then
+                FAILURES+=("Could not parse URL from line: \`$line\`")
+                continue
+              fi
+
+              if ! [[ "$URL" =~ ^https://github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)/?$ ]]; then
+                FAILURES+=("Non-GitHub or invalid repo URL: \`$URL\` (must be \`https://github.com/<owner>/<repo>\`).")
+                continue
+              fi
+
+              OWNER="${BASH_REMATCH[1]}"
+              REPO="${BASH_REMATCH[2]}"
+              REPO="${REPO%.git}"
+
+              API_RES=$(curl -s -o /tmp/repo.json -w "%{http_code}" \
+                -H "Authorization: Bearer ${GH_TOKEN}" \
+                -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/${OWNER}/${REPO}")
+
+              if [ "$API_RES" -ne 200 ]; then
+                FAILURES+=("GitHub repo \`${OWNER}/${REPO}\` returned HTTP ${API_RES} (missing, private, or pseudo repo).")
+                continue
+              fi
+
+              STARS=$(jq -r '.stargazers_count // 0' /tmp/repo.json)
+              ARCHIVED=$(jq -r '.archived // false' /tmp/repo.json)
+              SIZE=$(jq -r '.size // 0' /tmp/repo.json)
+
+              if [ "$SIZE" -eq 0 ]; then
+                FAILURES+=("Repo \`${OWNER}/${REPO}\` appears empty (size 0).")
+              fi
+              if [ "$ARCHIVED" = "true" ]; then
+                WARNINGS+=("Repo \`${OWNER}/${REPO}\` is archived.")
+              fi
+
+              if [ "${OWNER,,}" = "${PR_AUTHOR,,}" ] && [ "$STARS" -lt 50 ]; then
+                FAILURES+=("Self-promotion rule: \`${OWNER}/${REPO}\` has ${STARS} stars (< 50) and matches PR author @${PR_AUTHOR}.")
+              fi
+
+              WORD_COUNT=$(echo "$DESC" | wc -w | tr -d ' ')
+              if [ "$WORD_COUNT" -gt 30 ]; then
+                WARNINGS+=("Description for \`${OWNER}/${REPO}\` is ${WORD_COUNT} words — consider making it more concise.")
+              fi
+            done <<< "$ENTRIES"
+          else
+            WARNINGS+=("No added lines found in PR diff.")
+          fi
 
           # --- 3. Post or Update Bot Comment ---
-          # ... keep your existing comment logic here ...
+          COMMENT_BODY="### Automated PR Requirement Check"
+          if (( ${#FAILURES[@]} > 0 )); then
+            COMMENT_BODY+=$'\n\n**Failed checks:**\n'
+            for f in "${FAILURES[@]}"; do COMMENT_BODY+="- ❌ ${f}"$'\n'; done
+          fi
+          if (( ${#WARNINGS[@]} > 0 )); then
+            COMMENT_BODY+=$'\n\n**Warnings (manual review):**\n'
+            for w in "${WARNINGS[@]}"; do COMMENT_BODY+="- ⚠️ ${w}"$'\n'; done
+          fi
+          if (( ${#FAILURES[@]} == 0 && ${#WARNINGS[@]} == 0 )); then
+            COMMENT_BODY+=$'\n\n- ✅ All automated checks passed.'
+          fi
 
-          # Optional: remove the trigger label after running so re-applying it works again
+          EXISTING_ID=$(gh api "repos/${REPO_FULL_NAME}/issues/${PR_NUMBER}/comments" \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("### Automated PR Requirement Check"))) | .id' | head -n1 || true)
+
+          if [ -n "$EXISTING_ID" ]; then
+            gh api --method PATCH "repos/${REPO_FULL_NAME}/issues/${PR_NUMBER}/comments/${EXISTING_ID}" -f body="$COMMENT_BODY" >/dev/null
+          else
+            gh pr comment "$PR_NUMBER" -R "$REPO_FULL_NAME" --body "$COMMENT_BODY" >/dev/null
+          fi
+
           if [ "$EVENT_NAME" = "pull_request_target" ] && [ "$LABEL_NAME" = "revalidate" ]; then
             gh pr edit "$PR_NUMBER" -R "$REPO_FULL_NAME" --remove-label "revalidate" >/dev/null || true
           fi
 
-          if [ ${#FAILURES[@]} -gt 0 ]; then
+          if (( ${#FAILURES[@]} > 0 )); then
             exit 1
           fi
