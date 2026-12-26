@@ -196,6 +196,12 @@ jobs:
             fi
           fi
 
+          if (( ${#FAILURES[@]} > 0 )); then
+            gh pr edit "$PR_NUMBER" -R "$REPO_FULL_NAME" --add-label invalid || echo "Could not add label" >&2
+          else
+            gh pr edit "$PR_NUMBER" -R "$REPO_FULL_NAME" --remove-label invalid || true
+          fi
+
           echo "Failures: ${#FAILURES[@]}, Warnings: ${#WARNINGS[@]}"
           if (( ${#FAILURES[@]} > 0 )); then
             printf 'FAIL: %s\n' "${FAILURES[@]}"
