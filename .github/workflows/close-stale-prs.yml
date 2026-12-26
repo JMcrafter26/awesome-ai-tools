@@ -1,0 +1,27 @@
+name: Close stale invalid PRs
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@v10
+        with:
+          only-pr-labels: invalid
+          days-before-issue-stale: -1
+          days-before-issue-close: -1
+          days-before-pr-stale: 7
+          days-before-pr-close: 7
+          stale-pr-label: stale
+          stale-pr-message: "This PR still fails the automated checks and has had no activity for 7 days. It will be closed in 7 days unless updated."
+          close-pr-message: "Closed due to inactivity. Feel free to reopen once the PR template is filled in."
+          remove-stale-when-updated: true
