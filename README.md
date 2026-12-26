@@ -164,6 +164,7 @@ Courses and educational materials for AI/ML.
 Monitoring, debugging, and evaluating AI systems.
 
 - **[phoenix](https://github.com/Arize-ai/phoenix)** - AI Observability & Evaluation. ![Stars](https://img.shields.io/github/stars/Arize-ai/phoenix?style=flat-square)
+- [NeoMundi Integrations](https://github.com/neomundi-io/neomundi-integrations) — Measure AI application and agent outputs through documented connectors, then use the returned signals in your own review rules. Live measurements use the NeoMundi API.
 
 ## Specialized AI Tools
 
