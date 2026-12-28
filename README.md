@@ -139,6 +139,8 @@ AI-powered coding tools and assistants.
 - **[aiXcoder-7B](https://github.com/aixcoder-plugin/aiXcoder-7B)** - Official repository of aiXcoder-7B Code Large Language Model. ![Stars](https://img.shields.io/github/stars/aixcoder-plugin/aiXcoder-7B?style=flat-square)
 - **[writer](https://github.com/mintlify/writer)** - AI powered documentation writer. ![Stars](https://img.shields.io/github/stars/mintlify/writer?style=flat-square)
 
+- **[claude-kk](https://github.com/kk43994/claude-kk)** - One-click desktop setup client for Claude Code: installs prerequisites, writes a working configuration, and lets you sign in and start building without manual environment setup. ![Stars](https://img.shields.io/github/stars/kk43994/claude-kk?style=flat-square)
+
 ## Computer Vision
 
 Object detection, tracking, and visual analysis.
