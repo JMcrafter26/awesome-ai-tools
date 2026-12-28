@@ -72,7 +72,7 @@ Retrieval Augmented Generation and document processing systems.
 - **[quivr](https://github.com/QuivrHQ/quivr)** - Production-ready RAG platform. Any LLM, any vectorstore, any file. ![Stars](https://img.shields.io/github/stars/QuivrHQ/quivr?style=flat-square)
 - **[localGPT](https://github.com/PromtEngineer/localGPT)** - Chat with your documents on your local device. No data leaves your device. ![Stars](https://img.shields.io/github/stars/PromtEngineer/localGPT?style=flat-square)
 - **[docling](https://github.com/DS4SD/docling)** - Get your documents ready for gen AI. ![Stars](https://img.shields.io/github/stars/DS4SD/docling?style=flat-square)
-- [IPtorch](https://iptorch.com) - Mechanical prior-art patent search and element-by-element PDF/DOCX/XLSX claim charts across 7.2M US grants (1976+) and EP publications (Dec 1978+), with a free no-key MCP server (`https://iptorch.com/mcp/open`).
+- [IPtorch](https://iptorch.com) - Mechanical prior-art patent search and element-by-element PDF/DOCX/XLSX claim charts across 6.2M US grants (1976+) and EP publications (Dec 1978+), with a free no-key MCP server (`https://iptorch.com/mcp/open`).
 
 ## AI Workflow Platforms
 
