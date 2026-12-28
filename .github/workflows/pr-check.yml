@@ -13,7 +13,6 @@ on:
 permissions:
   contents: read
   pull-requests: write
-  issues: write
 
 jobs:
   validate-pr:
@@ -195,12 +194,6 @@ jobs:
               echo "WARNING: could not post PR comment (check if PR/issue comments are enabled or token has access)." >&2
               printf '%s\n' "$COMMENT_BODY"
             fi
-          fi
-
-          if (( ${#FAILURES[@]} > 0 )); then
-            gh pr edit "$PR_NUMBER" -R "$REPO_FULL_NAME" --add-label invalid || echo "Could not add label" >&2
-          else
-            gh pr edit "$PR_NUMBER" -R "$REPO_FULL_NAME" --remove-label invalid || true
           fi
 
           echo "Failures: ${#FAILURES[@]}, Warnings: ${#WARNINGS[@]}"
