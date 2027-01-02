@@ -175,6 +175,7 @@ Domain-specific and experimental AI applications.
 - **[llama-fs](https://github.com/iyaja/llama-fs)** - A self-organizing file system with llama 3. ![Stars](https://img.shields.io/github/stars/iyaja/llama-fs?style=flat-square)
 - **[ai-town](https://github.com/a16z-infra/ai-town)** - Virtual town where AI characters live, chat and socialize. ![Stars](https://img.shields.io/github/stars/a16z-infra/ai-town?style=flat-square)
 - **[Marp-AI](https://github.com/JMcrafter26/Marp-AI)** - Generate presentations using Ollama AI and Marp. ![Stars](https://img.shields.io/github/stars/JMcrafter26/Marp-AI?style=flat-square)
+- **[iShine B2B MCP](https://github.com/WHONOTDESIGNIT/ishine-b2b-mcp)** - Hosted Streamable HTTP MCP server with B2B sourcing data for home-use IPL and LED light-therapy devices: 10 keyless read-only tools, 2 keyless tools that forward buyer contact details to the vendor with explicit consent, and 2 tools that need a vendor-issued key.
 
 ## Archived Projects
 
